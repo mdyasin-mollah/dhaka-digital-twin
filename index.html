@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#070b14" />
+    <meta name="description" content="A cinematic, data-driven 3D digital twin exploration of central Dhaka, Bangladesh." />
+    <title>DHAKA // DIGITAL TWIN</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="city-canvas"></canvas>
+      <div class="vignette"></div>
+      <header class="topbar">
+        <a class="brand" href="#"><span class="brand-mark">D</span><span>DHAKA <i>//</i> DIGITAL TWIN<small>URBAN VISUALIZATION SYSTEM</small></span></a>
+        <div class="top-status"><span class="live-dot"></span> LIVE DATA MODE <b>●</b> BUILD 001</div>
+      </header>
+      <main class="interface">
+        <section class="intro">
+          <div class="eyebrow"><span></span> BANGLADESH / 23.8103° N, 90.4125° E</div>
+          <h1>THE CITY,<br><em>REIMAGINED.</em></h1>
+          <p>A data-driven, neon wireframe journey through the heart of Dhaka. Explore the urban grid from a new perspective.</p>
+          <div class="hero-actions"><button id="load-city" class="primary-btn">INITIALIZE CITY <span>↗</span></button><button id="flythrough" class="text-btn">START FLYTHROUGH <span>→</span></button></div>
+          <div class="data-note"><span class="pulse"></span><span id="data-status">AWAITING CITY DATA</span></div>
+        </section>
+        <section class="location-panel">
+          <div class="panel-heading"><span>01 / SELECT SECTOR</span><span class="tiny-cross">＋</span></div>
+          <div class="sector-list">
+            <button class="sector active" data-sector="motijheel"><span class="sector-index">A1</span><span><b>MOTIJHEEL</b><small>CBD / SHAPLA CHATTER</small></span><span class="arrow">↗</span></button>
+            <button class="sector" data-sector="paltan"><span class="sector-index">A2</span><span><b>PALTAN</b><small>COMMERCIAL DISTRICT</small></span><span class="arrow">↗</span></button>
+            <button class="sector" data-sector="gulshan"><span class="sector-index">B1</span><span><b>GULSHAN</b><small>URBAN / BUSINESS HUB</small></span><span class="arrow">↗</span></button>
+            <button class="sector" data-sector="banani"><span class="sector-index">B2</span><span><b>BANANI</b><small>RESIDENTIAL GRID</small></span><span class="arrow">↗</span></button>
+            <button class="sector" data-sector="dhanmondi"><span class="sector-index">C1</span><span><b>DHANMONDI</b><small>LAKESIDE NEIGHBOURHOOD</small></span><span class="arrow">↗</span></button>
+            <button class="sector" data-sector="hatirjheel"><span class="sector-index">C2</span><span><b>HATIRJHEEL</b><small>WATERFRONT / BRIDGES</small></span><span class="arrow">↗</span></button>
+          </div>
+          <div class="panel-footer"><span>GEO SOURCE</span><b>OPENSTREETMAP</b></div>
+        </section>
+      </main>
+      <footer class="bottom-hud">
+        <div class="coordinates"><span>COORDINATES</span><b id="coordinates">23.7330° N / 90.4172° E</b></div>
+        <div class="scene-label"><span class="scene-line"></span><b id="scene-name">MOTIJHEEL SECTOR</b><small>CAMERA / ORBITAL VIEW</small></div>
+        <div class="controls-hint">DRAG TO ROTATE <span>·</span> SCROLL TO ZOOM</div>
+      </footer>
+      <div class="scanline"></div>
+      <div class="corner corner-tl"></div><div class="corner corner-br"></div>
+      <div id="toast" class="toast">Loading…</div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
