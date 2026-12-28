@@ -7,10 +7,8 @@ const sectors = {
   gulshan: {name:'GULSHAN SECTOR',lat:23.7925,lon:90.4140,box:[23.780,90.401,23.805,90.428],zoom:1.3},
   banani: {name:'BANANI SECTOR',lat:23.7937,lon:90.4043,box:[23.784,90.394,23.804,90.415],zoom:1.2},
   dhanmondi: {name:'DHANMONDI SECTOR',lat:23.7461,lon:90.3742,box:[23.735,90.361,23.757,90.388],zoom:1.2},
-  hatirjheel: {name:'HATIRJHEEL SECTOR',lat:23.દ્ય,lon:90.412,box:[23.765,90.397,23.785,90.428],zoom:1}
+  hatirjheel: {name:'HATIRJHEEL SECTOR',lat:23.7750,lon:90.412,box:[23.765,90.397,23.785,90.428],zoom:1}
 };
-// Corrected numeric centre for Hatirjheel.
-sectors.hatirjheel.lat = 23.7750;
 
 const canvas=document.querySelector('#city-canvas');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
