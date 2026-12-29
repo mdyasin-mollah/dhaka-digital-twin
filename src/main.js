@@ -211,6 +211,51 @@ document.querySelector('#flythrough').addEventListener('click', () => {
   flyT = 0;
   notify(fly ? 'CINEMATIC FLYTHROUGH STARTED' : 'FLIGHT PAUSED');
 });
+document.querySelector('#record-video').addEventListener('click', () => {
+  if (!loaded || !activeCurve) { notify('INITIALIZE A SECTOR BEFORE RECORDING'); return; }
+  if (!('MediaRecorder' in window) || !canvas.captureStream) {
+    notify('VIDEO RECORDING IS NOT SUPPORTED BY THIS BROWSER');
+    return;
+  }
+  const button = document.querySelector('#record-video');
+  const mimeType = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(type => MediaRecorder.isTypeSupported(type));
+  if (!mimeType) { notify('NO SUPPORTED WEBM VIDEO ENCODER FOUND'); return; }
+  const stream = canvas.captureStream(60);
+  const chunks = [];
+  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 12000000 });
+  const previousFly = fly;
+  const previousFlyT = flyT;
+  recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+  recorder.onerror = event => {
+    console.error('Video recording error:', event.error);
+    notify('RECORDING FAILED — CHECK BROWSER PERMISSIONS');
+    stream.getTracks().forEach(track => track.stop());
+    button.disabled = false;
+    button.innerHTML = 'RECORD 30 SEC <span>●</span>';
+  };
+  recorder.onstop = () => {
+    const video = new Blob(chunks, { type: mimeType });
+    const url = URL.createObjectURL(video);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `dhaka-digital-twin-${active}-cinematic.webm`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+    stream.getTracks().forEach(track => track.stop());
+    fly = previousFly;
+    flyT = previousFlyT;
+    button.disabled = false;
+    button.innerHTML = 'RECORD 30 SEC <span>●</span>';
+    notify('30-SECOND CINEMATIC WEBM EXPORTED');
+  };
+  button.disabled = true;
+  button.textContent = 'RECORDING… 30 SEC';
+  fly = true;
+  flyT = 0;
+  recorder.start(250);
+  notify('RECORDING STARTED · KEEP THIS TAB OPEN');
+  window.setTimeout(() => { if (recorder.state === 'recording') recorder.stop(); }, 30000);
+});
 document.querySelectorAll('.sector').forEach(button => button.addEventListener('click', () => {
   document.querySelectorAll('.sector').forEach(item => item.classList.remove('active'));
   button.classList.add('active');
