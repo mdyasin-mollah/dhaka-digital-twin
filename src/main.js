@@ -189,7 +189,7 @@ async function loadSector(key) {
     oldChildren.forEach(child => {
       child.traverse(object => {
         if (object.geometry) object.geometry.dispose();
-        if (object.material) (Array.isArray(object.material) ? object.material : [object.material]).forEach(material => material.dispose());
+        if (object.material) (Array.isArray(object.material) ? object.material : [object.material]).filter(material => material !== roadMaterial && material !== outlineMaterial).forEach(material => material.dispose());
       });
     });
     loaded = true;
