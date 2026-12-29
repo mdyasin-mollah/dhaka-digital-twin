@@ -2,46 +2,263 @@ import * as THREE from 'three';
 import './style.css';
 
 const sectors = {
-  motijheel: {name:'MOTIJHEEL SECTOR',lat:23.7330,lon:90.4172,box:[23.724,90.408,23.741,90.428],zoom:1},
-  paltan: {name:'PALTAN SECTOR',lat:23.7365,lon:90.4142,box:[23.729,90.405,23.744,90.424],zoom:1},
-  gulshan: {name:'GULSHAN SECTOR',lat:23.7925,lon:90.4140,box:[23.780,90.401,23.805,90.428],zoom:1.3},
-  banani: {name:'BANANI SECTOR',lat:23.7937,lon:90.4043,box:[23.784,90.394,23.804,90.415],zoom:1.2},
-  dhanmondi: {name:'DHANMONDI SECTOR',lat:23.7461,lon:90.3742,box:[23.735,90.361,23.757,90.388],zoom:1.2},
-  hatirjheel: {name:'HATIRJHEEL SECTOR',lat:23.7750,lon:90.412,box:[23.765,90.397,23.785,90.428],zoom:1}
+  motijheel: { name: 'MOTIJHEEL SECTOR', lat: 23.7330, lon: 90.4172, box: [23.724, 90.408, 23.741, 90.428], zoom: 1 },
+  paltan: { name: 'PALTAN SECTOR', lat: 23.7365, lon: 90.4142, box: [23.729, 90.405, 23.744, 90.424], zoom: 1 },
+  gulshan: { name: 'GULSHAN SECTOR', lat: 23.7925, lon: 90.4140, box: [23.780, 90.401, 23.805, 90.428], zoom: 1.3 },
+  banani: { name: 'BANANI SECTOR', lat: 23.7937, lon: 90.4043, box: [23.784, 90.394, 23.804, 90.415], zoom: 1.2 },
+  dhanmondi: { name: 'DHANMONDI SECTOR', lat: 23.7461, lon: 90.3742, box: [23.735, 90.361, 23.757, 90.388], zoom: 1.2 },
+  hatirjheel: { name: 'HATIRJHEEL SECTOR', lat: 23.7750, lon: 90.4120, box: [23.765, 90.397, 23.785, 90.428], zoom: 1 }
 };
 
-const canvas=document.querySelector('#city-canvas');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.setSize(innerWidth,innerHeight);
-renderer.setClearColor(0x000000,0);
-const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,5000);
-camera.position.set(95,105,120);
-const city=new THREE.Group();scene.add(city);
-const ambient=new THREE.AmbientLight(0x7bbbd0,.7);scene.add(ambient);
-const key=new THREE.DirectionalLight(0x42dfff,1.3);key.position.set(30,100,50);scene.add(key);
-const grid=new THREE.GridHelper(260,52,0x087e9a,0x123447);grid.position.y=-.4;grid.material.transparent=true;grid.material.opacity=.24;scene.add(grid);
-const glowMat=new THREE.LineBasicMaterial({color:0x00eaff,transparent:true,opacity:.85});
-const roadMat=new THREE.LineBasicMaterial({color:0x1a8da8,transparent:true,opacity:.55});
-const buildingMat=new THREE.MeshBasicMaterial({color:0x00dff5,wireframe:true,transparent:true,opacity:.68});
-let active='motijheel',loaded=false,fly=false,flyT=0;
-let target=new THREE.Vector3(0,0,0);
-const controls={drag:false,x:0,y:0,rot:0,tilt:.52,dist:180};
-function project(lat,lon,origin){const x=(lon-origin.lon)*111320*Math.cos(origin.lat*Math.PI/180);const z=-(lat-origin.lat)*110540;return [x,z]}
-function clearCity(){while(city.children.length){const o=city.children.pop();o.geometry?.dispose();if(o.material?.dispose)o.material.dispose();}}
-function addLine(points,mat=glowMat){if(points.length<2)return;const g=new THREE.BufferGeometry().setFromPoints(points);city.add(new THREE.Line(g,mat))}
-function addBuilding(el,origin){let coords=el.geometry?.map(n=>project(n.lat,n.lon,origin));if(!coords||coords.length<4)return;const shape=new THREE.Shape();coords.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));const h=Math.max(3,Math.min(95,Number(el.tags?.height)||Number(el.tags?.['building:levels'])*3.2||8+((el.id%13)*2.2)));const geom=new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false});geom.rotateX(-Math.PI/2);const mesh=new THREE.Mesh(geom,buildingMat);mesh.position.y=0;city.add(mesh);const edges=new THREE.EdgesGeometry(geom);const outline=new THREE.LineSegments(edges,new THREE.LineBasicMaterial({color:0x00eaff,transparent:true,opacity:.7}));outline.position.copy(mesh.position);city.add(outline);}
-async function loadSector(key){active=key;const s=sectors[key];document.querySelector('#data-status').textContent='CONNECTING TO OPENSTREETMAP…';document.querySelector('#scene-name').textContent=s.name;document.querySelector('#coordinates').textContent=s.lat.toFixed(4)+'° N / '+s.lon.toFixed(4)+'° E';clearCity();const [south,west,north,east]=s.box;const query=`[out:json][timeout:25];(way["building"](${south},${west},${north},${east});way["highway"](${south},${west},${north},${east}););out geom;`;try{const response=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:query});if(!response.ok)throw new Error('Overpass response '+response.status);const data=await response.json();let buildings=0,roads=0;for(const el of data.elements){if(!el.geometry)continue;if(el.tags?.building){addBuilding(el,s);buildings++}else if(el.tags?.highway){const pts=el.geometry.map(n=>{const [x,z]=project(n.lat,n.lon,s);return new THREE.Vector3(x,.12,z)});addLine(pts,roadMat);roads++}}loaded=true;document.querySelector('#data-status').textContent=`DATA READY / ${buildings} BUILDINGS / ${roads} ROADS`;notify(`SECTOR LOADED · ${buildings} BUILDINGS`);frameCity();}catch(err){console.error(err);document.querySelector('#data-status').textContent='DATA REQUEST FAILED / RETRY';notify('MAP DATA UNAVAILABLE — TRY AGAIN');} }
-function frameCity(){const b=new THREE.Box3().setFromObject(city);if(!b.isEmpty()){const c=b.getCenter(new THREE.Vector3());target.set(c.x,0,c.z);const size=b.getSize(new THREE.Vector3());controls.dist=Math.max(55,Math.max(size.x,size.z)*1.15);}}
-function notify(msg){const t=document.querySelector('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
-document.querySelector('#load-city').addEventListener('click',()=>loadSector(active));
-document.querySelectorAll('.sector').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.sector').forEach(x=>x.classList.remove('active'));btn.classList.add('active');loadSector(btn.dataset.sector)}));
-document.querySelector('#flythrough').addEventListener('click',()=>{if(!loaded){notify('INITIALIZE CITY DATA FIRST');return}fly=!fly;flyT=0;notify(fly?'CINEMATIC FLYTHROUGH STARTED':'FLIGHT PAUSED')});
-canvas.addEventListener('pointerdown',e=>{controls.drag=true;controls.x=e.clientX;controls.y=e.clientY;canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointermove',e=>{if(!controls.drag)return;controls.rot-=(e.clientX-controls.x)*.006;controls.tilt=Math.max(.15,Math.min(1.25,controls.tilt+(e.clientY-controls.y)*.004));controls.x=e.clientX;controls.y=e.clientY;fly=false});
-canvas.addEventListener('pointerup',()=>controls.drag=false);
-canvas.addEventListener('wheel',e=>{controls.dist=Math.max(25,Math.min(700,controls.dist+e.deltaY*.12));fly=false},{passive:true});
-function animate(){requestAnimationFrame(animate);if(fly){flyT+=.003;controls.rot=flyT*1.2;controls.tilt=.32+Math.sin(flyT*2)*.13;controls.dist=95+Math.sin(flyT*1.5)*22}const d=controls.dist;camera.position.set(target.x+Math.sin(controls.rot)*d,target.y+Math.sin(controls.tilt)*d*.75+12,target.z+Math.cos(controls.rot)*d);camera.lookAt(target);renderer.render(scene,camera)}
+const canvas = document.querySelector('#city-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 5000);
+const city = new THREE.Group();
+scene.add(city);
+scene.add(new THREE.AmbientLight(0x7bbbd0, 0.7));
+const keyLight = new THREE.DirectionalLight(0x42dfff, 1.3);
+keyLight.position.set(30, 100, 50);
+scene.add(keyLight);
+
+const grid = new THREE.GridHelper(320, 64, 0x087e9a, 0x123447);
+grid.position.y = -0.45;
+grid.material.transparent = true;
+grid.material.opacity = 0.22;
+scene.add(grid);
+
+const roadMaterial = new THREE.LineBasicMaterial({ color: 0x1a8da8, transparent: true, opacity: 0.55 });
+const outlineMaterial = new THREE.LineBasicMaterial({ color: 0x00eaff, transparent: true, opacity: 0.72 });
+let active = 'motijheel';
+let loaded = false;
+let fly = false;
+let flyT = 0;
+let activeCurve = null;
+let target = new THREE.Vector3();
+let currentRequest = 0;
+const cameraState = { rot: 0.65, tilt: 0.52, dist: 180, dragging: false, x: 0, y: 0 };
+
+function project(lat, lon, origin) {
+  return [(lon - origin.lon) * 111320 * Math.cos(origin.lat * Math.PI / 180), -(lat - origin.lat) * 110540];
+}
+function disposeGroup(group) {
+  group.traverse(object => {
+    if (object.geometry) object.geometry.dispose();
+    if (object.material) {
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      materials.forEach(material => material.dispose());
+    }
+  });
+  group.clear();
+}
+function addLine(group, points, material = outlineMaterial) {
+  if (points.length < 2) return;
+  group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), material));
+}
+function addBuilding(group, element, origin) {
+  const coordinates = element.geometry?.map(node => project(node.lat, node.lon, origin));
+  if (!coordinates || coordinates.length < 4) return;
+  const shape = new THREE.Shape();
+  coordinates.forEach(([x, z], index) => index ? shape.lineTo(x, -z) : shape.moveTo(x, -z));
+  shape.closePath();
+  const taggedHeight = Number.parseFloat(element.tags?.height);
+  const levels = Number.parseFloat(element.tags?.['building:levels']);
+  const height = Math.max(3, Math.min(120, taggedHeight || (levels ? levels * 3.2 : 8 + (element.id % 13) * 2.2)));
+  const geometry = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
+  geometry.rotateX(-Math.PI / 2);
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: 0x00dff5, wireframe: true, transparent: true, opacity: 0.48 }));
+  group.add(mesh);
+  const edges = new THREE.EdgesGeometry(geometry);
+  group.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x00eaff, transparent: true, opacity: 0.72 })));
+}
+function addLandmark(group, origin, lat, lon, label) {
+  const [x, z] = project(lat, lon, origin);
+  const marker = new THREE.Group();
+  marker.position.set(x, 0.8, z);
+  const ringMaterial = new THREE.MeshBasicMaterial({ color: 0xffc857, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+  for (let i = 0; i < 3; i++) {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(3.4 + i * 2.1, 3.55 + i * 2.1, 64), ringMaterial);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = i * 0.04;
+    marker.add(ring);
+  }
+  const pin = new THREE.Mesh(new THREE.SphereGeometry(1.15, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffd36b }));
+  pin.position.y = 0.8;
+  marker.add(pin);
+  group.add(marker);
+  marker.userData.label = label;
+}
+function addHatirjheelWater(group, origin) {
+  const [x, z] = project(23.7750, 90.4120, origin);
+  const water = new THREE.Mesh(
+    new THREE.CircleGeometry(92, 96),
+    new THREE.MeshBasicMaterial({ color: 0x087b9a, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false })
+  );
+  water.rotation.x = -Math.PI / 2;
+  water.scale.set(1.45, 0.56, 1);
+  water.position.set(x, -0.08, z);
+  group.add(water);
+  const edge = new THREE.Mesh(new THREE.RingGeometry(91.5, 92.2, 96), new THREE.MeshBasicMaterial({ color: 0x12dfff, transparent: true, opacity: 0.48, side: THREE.DoubleSide }));
+  edge.rotation.x = -Math.PI / 2;
+  edge.scale.copy(water.scale);
+  edge.position.set(x, 0.02, z);
+  group.add(edge);
+  // Stylized bridge spans are visual accents, not surveyed bridge geometry.
+  [-38, 0, 39].forEach((offset, index) => {
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(82 + index * 10, 0.9, 2.2), new THREE.MeshBasicMaterial({ color: 0x42dfff, wireframe: true, transparent: true, opacity: 0.7 }));
+    bridge.position.set(x + offset, 2.2, z + (index - 1) * 24);
+    group.add(bridge);
+  });
+}
+function buildCameraPath(bounds) {
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const radius = Math.max(size.x, size.z, 90) * 0.72;
+  target.set(center.x, 0, center.z);
+  activeCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(center.x - radius * 1.35, 32, center.z + radius * 1.25),
+    new THREE.Vector3(center.x - radius * 0.8, 58, center.z + radius * 0.1),
+    new THREE.Vector3(center.x + radius * 0.15, 44, center.z - radius * 0.9),
+    new THREE.Vector3(center.x + radius * 1.15, 30, center.z - radius * 0.25),
+    new THREE.Vector3(center.x + radius * 0.65, 65, center.z + radius * 1.1),
+    new THREE.Vector3(center.x - radius * 1.35, 32, center.z + radius * 1.25)
+  ], true, 'catmullrom', 0.5);
+  cameraState.dist = Math.max(65, Math.max(size.x, size.z) * 1.15);
+  cameraState.rot = 0.65;
+  cameraState.tilt = 0.52;
+}
+function notify(message) {
+  const toast = document.querySelector('#toast');
+  toast.textContent = message;
+  toast.classList.add('show');
+  window.setTimeout(() => toast.classList.remove('show'), 2800);
+}
+async function fetchOverpass(query) {
+  const endpoints = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+  let lastError;
+  for (const endpoint of endpoints) {
+    try {
+      const response = await fetch(endpoint, { method: 'POST', body: query, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, signal: AbortSignal.timeout(35000) });
+      if (!response.ok) throw new Error('Map provider returned ' + response.status);
+      return await response.json();
+    } catch (error) { lastError = error; }
+  }
+  throw lastError || new Error('No map data provider available');
+}
+async function loadSector(key) {
+  const requestId = ++currentRequest;
+  const sector = sectors[key];
+  active = key;
+  fly = false;
+  document.querySelector('#data-status').textContent = 'REQUESTING OPENSTREETMAP DATA…';
+  document.querySelector('#scene-name').textContent = sector.name;
+  document.querySelector('#coordinates').textContent = sector.lat.toFixed(4) + '° N / ' + sector.lon.toFixed(4) + '° E';
+  const [south, west, north, east] = sector.box;
+  const query = `[out:json][timeout:30];(way["building"](${south},${west},${north},${east});way["highway"](${south},${west},${north},${east}););out geom;`;
+  try {
+    const data = await fetchOverpass(query);
+    if (requestId !== currentRequest) return;
+    const nextCity = new THREE.Group();
+    let buildings = 0;
+    let roads = 0;
+    for (const element of data.elements || []) {
+      if (!element.geometry) continue;
+      if (element.tags?.building) { addBuilding(nextCity, element, sector); buildings++; }
+      else if (element.tags?.highway) {
+        const points = element.geometry.map(node => {
+          const [x, z] = project(node.lat, node.lon, sector);
+          return new THREE.Vector3(x, 0.08, z);
+        });
+        addLine(nextCity, points, roadMaterial);
+        roads++;
+      }
+    }
+    if (key === 'motijheel') addLandmark(nextCity, sector, 23.7334, 90.4172, 'SHAPLA CHATTER');
+    if (key === 'hatirjheel') addHatirjheelWater(nextCity, sector);
+    if (!buildings && !roads) throw new Error('The map provider returned no mapped features for this area');
+    const oldChildren = [...city.children];
+    oldChildren.forEach(child => city.remove(child));
+    nextCity.children.slice().forEach(child => city.add(child));
+    nextCity.clear();
+    oldChildren.forEach(child => {
+      child.traverse(object => {
+        if (object.geometry) object.geometry.dispose();
+        if (object.material) (Array.isArray(object.material) ? object.material : [object.material]).forEach(material => material.dispose());
+      });
+    });
+    loaded = true;
+    buildCameraPath(new THREE.Box3().setFromObject(city));
+    document.querySelector('#data-status').textContent = `DATA READY / ${buildings} BUILDINGS / ${roads} ROAD SEGMENTS`;
+    notify(`${key.toUpperCase()} LOADED · ${buildings} BUILDINGS`);
+  } catch (error) {
+    if (requestId !== currentRequest) return;
+    console.error('Sector loading failed:', error);
+    document.querySelector('#data-status').textContent = 'MAP DATA UNAVAILABLE / RETRY';
+    notify('MAP DATA REQUEST FAILED — PLEASE RETRY');
+  }
+}
+
+document.querySelector('#load-city').addEventListener('click', () => loadSector(active));
+document.querySelector('#flythrough').addEventListener('click', () => {
+  if (!loaded) { notify('INITIALIZE CITY DATA FIRST'); return; }
+  fly = !fly;
+  flyT = 0;
+  notify(fly ? 'CINEMATIC FLYTHROUGH STARTED' : 'FLIGHT PAUSED');
+});
+document.querySelectorAll('.sector').forEach(button => button.addEventListener('click', () => {
+  document.querySelectorAll('.sector').forEach(item => item.classList.remove('active'));
+  button.classList.add('active');
+  loadSector(button.dataset.sector);
+}));
+canvas.addEventListener('pointerdown', event => {
+  cameraState.dragging = true;
+  cameraState.x = event.clientX;
+  cameraState.y = event.clientY;
+  canvas.setPointerCapture(event.pointerId);
+});
+canvas.addEventListener('pointermove', event => {
+  if (!cameraState.dragging) return;
+  cameraState.rot -= (event.clientX - cameraState.x) * 0.006;
+  cameraState.tilt = THREE.MathUtils.clamp(cameraState.tilt + (event.clientY - cameraState.y) * 0.004, 0.15, 1.25);
+  cameraState.x = event.clientX;
+  cameraState.y = event.clientY;
+  fly = false;
+});
+canvas.addEventListener('pointerup', () => { cameraState.dragging = false; });
+canvas.addEventListener('pointercancel', () => { cameraState.dragging = false; });
+canvas.addEventListener('wheel', event => {
+  cameraState.dist = THREE.MathUtils.clamp(cameraState.dist + event.deltaY * 0.12, 25, 700);
+  fly = false;
+}, { passive: true });
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (fly && activeCurve) {
+    flyT = (flyT + 0.00075) % 1;
+    const position = activeCurve.getPointAt(flyT);
+    const look = activeCurve.getPointAt((flyT + 0.035) % 1);
+    camera.position.copy(position);
+    camera.lookAt(look.x, 0, look.z);
+  } else {
+    const distance = cameraState.dist;
+    camera.position.set(
+      target.x + Math.sin(cameraState.rot) * distance,
+      target.y + Math.sin(cameraState.tilt) * distance * 0.75 + 12,
+      target.z + Math.cos(cameraState.rot) * distance
+    );
+    camera.lookAt(target);
+  }
+  renderer.render(scene, camera);
+}
 animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
