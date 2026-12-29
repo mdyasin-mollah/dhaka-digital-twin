@@ -1,0 +1,68 @@
+{
+  "project": "Dhaka Digital Twin — Central Dhaka Cinematic",
+  "version": 1,
+  "fps": 24,
+  "duration_seconds": 40,
+  "resolution": [
+    1920,
+    1080
+  ],
+  "shots": [
+    {
+      "id": "opening",
+      "start": 0,
+      "end": 5,
+      "sector": "motijheel",
+      "title": "CENTRAL DHAKA",
+      "camera": "high aerial reveal"
+    },
+    {
+      "id": "motijheel",
+      "start": 5,
+      "end": 12,
+      "sector": "motijheel",
+      "title": "MOTIJHEEL",
+      "camera": "low oblique orbit"
+    },
+    {
+      "id": "paltan",
+      "start": 12,
+      "end": 18,
+      "sector": "paltan",
+      "title": "PALTAN",
+      "camera": "forward flythrough"
+    },
+    {
+      "id": "gulshan",
+      "start": 18,
+      "end": 25,
+      "sector": "gulshan",
+      "title": "GULSHAN",
+      "camera": "wide aerial sweep"
+    },
+    {
+      "id": "banani",
+      "start": 25,
+      "end": 30,
+      "sector": "banani",
+      "title": "BANANI",
+      "camera": "angled glide"
+    },
+    {
+      "id": "dhanmondi",
+      "start": 30,
+      "end": 35,
+      "sector": "dhanmondi",
+      "title": "DHANMONDI",
+      "camera": "low flythrough"
+    },
+    {
+      "id": "hatirjheel",
+      "start": 35,
+      "end": 40,
+      "sector": "hatirjheel",
+      "title": "HATIRJHEEL",
+      "camera": "wide closing reveal"
+    }
+  ]
+}
