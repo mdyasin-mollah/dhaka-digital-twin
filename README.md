@@ -12,6 +12,14 @@ A cinematic, browser-based 3D exploration of Central Dhaka, built with Three.js 
 - One-click 30-second browser recording. The scene is exported as a WebM video file.
 - Responsive dark HUD interface and GitHub Actions production-build validation.
 
+## Render a full cinematic MP4 in Google Colab
+
+Open the ready-to-run notebook: [Dhaka Digital Twin Cinematic Colab](https://colab.research.google.com/github/mdyasin-mollah/dhaka-digital-twin/blob/main/colab/Dhaka_Digital_Twin_Cinematic.ipynb).
+
+Run the notebook cells from top to bottom. It installs Blender and FFmpeg, downloads OpenStreetMap building and road features for the six selected sectors, creates a Blender scene using the editable `colab/timeline.json` shot plan, renders the animation, and exports an H.264 MP4. The first render can take a while, and Colab runtime limits / Overpass rate limits may affect completion. For a quicker test, reduce resolution, FPS, and duration in the settings cell.
+
+The browser app remains the interactive preview; the Colab notebook is the offline cinematic video-production workflow.
+
 ## Run locally
 
 Requirements: Node.js 20 or newer and npm.
